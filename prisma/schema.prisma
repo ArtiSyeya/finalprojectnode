@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// enum Role -> String ("USER" | "ADMIN")
+// enum OrderStatus -> String ("PENDING" | "PAID" | "CANCELLED")
+
+model User {
+  id            Int            @id @default(autoincrement())
+  email         String         @unique
+  name          String
+  passwordHash  String
+  role          String         @default("USER") // "USER" | "ADMIN"
+  createdAt     DateTime       @default(now())
+  reviews       Review[]
+  orders        Order[]
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  expiresAt DateTime
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Game {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String?
+  genre       String
+  platform    String
+  price       Float
+  stock       Int         @default(0)
+  releaseYear Int?
+  createdAt   DateTime    @default(now())
+  reviews     Review[]
+  orderItems  OrderItem[]
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  userId    Int
+  gameId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId])
+}
+
+model Order {
+  id        Int         @id @default(autoincrement())
+  status    String      @default("PENDING") // "PENDING" | "PAID" | "CANCELLED"
+  total     Float
+  createdAt DateTime    @default(now())
+  userId    Int
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     OrderItem[]
+}
+
+model OrderItem {
+  id       Int   @id @default(autoincrement())
+  quantity Int
+  price    Float
+  orderId  Int
+  gameId   Int
+  order    Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  game     Game  @relation(fields: [gameId], references: [id])
+}
